@@ -1,0 +1,49 @@
+绘界 DiagramForge
+Copyright 2026 DiagramForge Contributors
+
+This product includes software developed by the DiagramForge Contributors
+(https://github.com/tokeny-ai/diagramforge), licensed under the Apache License,
+Version 2.0.
+
+================================================================================
+1. Original Neutral Vector Architecture Icons (128 Icons)
+================================================================================
+The 128 neutral vector architecture icons bundled in DiagramForge (covering
+compute, network, storage, messaging, security, observability, AI/LLM, and
+business primitives) are original works created by the DiagramForge Contributors
+and are licensed under the Apache License, Version 2.0. These icons are strictly
+vendor-neutral and do not include proprietary cloud-vendor trademarks.
+
+================================================================================
+2. Kubernetes Official Infrastructure Icons (24 Icons)
+================================================================================
+This product includes 24 Kubernetes infrastructure icons derived from the
+official Kubernetes Community icon set:
+  Source: https://github.com/kubernetes/community/tree/master/icons
+  Copyright: The Kubernetes Authors / Cloud Native Computing Foundation (CNCF)
+  License: Creative Commons Attribution 4.0 International (CC-BY-4.0) and
+           Apache License, Version 2.0 (per kubernetes/community repository).
+
+Kubernetes and the Kubernetes logo are registered trademarks of The Linux
+Foundation in the United States and other countries. Use of these icons in
+technical architecture diagrams follows the CNCF / Kubernetes community
+attribution guidelines.
+
+================================================================================
+3. Runtime Fonts & User-Imported Assets (BYOI)
+================================================================================
+- TrueType Fonts: DiagramForge does NOT bundle proprietary or oversized CJK
+  TrueType font files inside the binary. For vector PDF export, DiagramForge
+  discovers host-installed static TrueType fonts or user-supplied fonts placed
+  in the runtime data directory (e.g., open-source fonts under SIL OFL 1.1 or
+  user-licensed fonts). Users are responsible for complying with the license
+  terms of any fonts they supply at runtime.
+- Bring Your Own Icons (BYOI): Custom SVG/PNG icon packs imported by users into
+  their workspace remain the intellectual property of their respective owners
+  and are governed by their original licenses.
+
+================================================================================
+4. Third-Party Open-Source Software
+================================================================================
+All third-party Go and JavaScript/TypeScript dependencies are listed with their
+exact versions and OSI-approved permissive licenses in THIRD-PARTY-LICENSES.md.

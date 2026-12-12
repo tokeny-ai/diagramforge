@@ -1,0 +1,305 @@
+@import "tailwindcss";
+@import "@tokeny/ui/v4.css";
+@source "../../../tokeny-ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Tokeny 品牌色系 (Indigo-Violet Signature) */
+  --tk-brand: #4f46e5;
+  --tk-brand-vivid: #6355ff;
+  --tk-brand-hover: #4338ca;
+  --tk-brand-deep: #4f37d9;
+  --tk-brand-gradient: linear-gradient(135deg, #6355ff 0%, #4f46e5 55%, #7c3aed 100%);
+  --tk-brand-soft: rgba(79, 70, 229, 0.09);
+  --tk-brand-border: rgba(79, 70, 229, 0.24);
+
+  /* 亮色模式表面与文本 */
+  --tk-bg-canvas: #f8fafc;
+  --tk-bg-surface: #ffffff;
+  --tk-bg-elevated: #ffffff;
+  --tk-bg-muted: #f1f5f9;
+  --tk-border: #e2e8f0;
+  --tk-border-strong: #cbd5e1;
+  --tk-text: #0f172a;
+  --tk-text-secondary: #475569;
+  --tk-text-muted: #64748b;
+
+  /* 积分与状态语义色 */
+  --tk-credits-bg: #fffbeb;
+  --tk-credits-border: #fde68a;
+  --tk-credits-text: #92400e;
+  --tk-credits-icon: #f59e0b;
+  --tk-success: #10b981;
+  --tk-warning: #f59e0b;
+  --tk-danger: #ef4444;
+
+  /* 几何尺寸、阴影与字体 */
+  --tk-topbar-h: 48px;
+  --tk-radius-sm: 8px;
+  --tk-radius-md: 12px;
+  --tk-radius-lg: 16px;
+  --tk-backdrop: rgba(15, 23, 42, 0.45);
+  --tk-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --tk-shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.10);
+  --tk-shadow-lg: 0 20px 48px -8px rgba(15, 23, 42, 0.18);
+  --tk-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --tk-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* DiagramForge 语义令牌统一映射至 Tokeny SaaS 设计系统 */
+  --dfg-bg: var(--tk-bg-canvas);
+  --dfg-surface: color-mix(in srgb, var(--tk-bg-surface) 92%, transparent);
+  --dfg-surface-solid: var(--tk-bg-surface);
+  --dfg-surface-muted: var(--tk-bg-muted);
+  --dfg-border: var(--tk-border);
+  --dfg-border-strong: var(--tk-border-strong);
+  --dfg-text: var(--tk-text);
+  --dfg-text-muted: var(--tk-text-secondary);
+  --dfg-text-subtle: var(--tk-text-muted);
+  --dfg-accent: var(--tk-brand);
+  --dfg-accent-hover: var(--tk-brand-hover);
+  --dfg-accent-soft: var(--tk-brand-soft);
+  --dfg-shadow-sm: var(--tk-shadow-sm);
+  --dfg-shadow-md: var(--tk-shadow-md);
+  --dfg-shadow-lg: var(--tk-shadow-lg);
+  --dfg-font-sans: var(--tk-font-sans);
+  --dfg-font-mono: var(--tk-font-mono);
+}
+
+.dark,
+[data-theme="dark"] {
+  --tk-brand: #7c6cff;
+  --tk-brand-vivid: #7c6cff;
+  --tk-brand-hover: #6355ff;
+  --tk-brand-soft: rgba(124, 108, 255, 0.16);
+  --tk-brand-border: rgba(124, 108, 255, 0.34);
+
+  --tk-bg-canvas: #090b12;
+  --tk-bg-surface: #10131e;
+  --tk-bg-elevated: #171b29;
+  --tk-bg-muted: #1e2436;
+  --tk-border: rgba(255, 255, 255, 0.09);
+  --tk-border-strong: rgba(255, 255, 255, 0.16);
+  --tk-text: #f1f5f9;
+  --tk-text-secondary: #94a3b8;
+  --tk-text-muted: #64748b;
+
+  --tk-credits-bg: rgba(245, 158, 11, 0.12);
+  --tk-credits-border: rgba(245, 158, 11, 0.30);
+  --tk-credits-text: #fcd34d;
+  --tk-credits-icon: #fbbf24;
+  --tk-backdrop: rgba(4, 6, 12, 0.65);
+  --tk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --tk-shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --tk-shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
+
+  --dfg-bg: var(--tk-bg-canvas);
+  --dfg-surface: color-mix(in srgb, var(--tk-bg-surface) 92%, transparent);
+  --dfg-surface-solid: var(--tk-bg-surface);
+  --dfg-surface-muted: var(--tk-bg-muted);
+  --dfg-border: var(--tk-border);
+  --dfg-border-strong: var(--tk-border-strong);
+  --dfg-text: var(--tk-text);
+  --dfg-text-muted: var(--tk-text-secondary);
+  --dfg-text-subtle: var(--tk-text-muted);
+  --dfg-accent: var(--tk-brand);
+  --dfg-accent-hover: var(--tk-brand-hover);
+  --dfg-accent-soft: var(--tk-brand-soft);
+  --dfg-shadow-sm: var(--tk-shadow-sm);
+  --dfg-shadow-md: var(--tk-shadow-md);
+  --dfg-shadow-lg: var(--tk-shadow-lg);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--dfg-font-sans);
+  background: var(--dfg-bg);
+  color: var(--dfg-text);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+code,
+pre {
+  user-select: text;
+}
+
+.dfg-glass {
+  background: var(--dfg-surface);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--dfg-border);
+  box-shadow: var(--dfg-shadow-md);
+}
+
+.dfg-panel {
+  background: var(--dfg-surface-solid);
+  border-color: var(--dfg-border);
+}
+
+.tk-modal-backdrop {
+  background: var(--tk-backdrop);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.dfg-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dfg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dfg-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+.dfg-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+.dfg-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dfg-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes dfgFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dfg-animate-in {
+  animation: dfgFadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Form controls: one Tokeny look instead of browser-native widgets ─────────────────────── */
+
+input[type='checkbox'] {
+  appearance: none;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--tk-border-strong);
+  border-radius: 4px;
+  background: var(--tk-bg-surface) center / 10px 10px no-repeat;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
+}
+input[type='checkbox']:hover {
+  border-color: var(--tk-brand);
+}
+input[type='checkbox']:checked {
+  border-color: var(--tk-brand);
+  background-color: var(--tk-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--tk-brand-soft);
+}
+input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type='range'] {
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tk-border);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tk-border);
+}
+input[type='range']::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tk-brand);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--tk-brand);
+  border-radius: 999px;
+  background: var(--tk-bg-surface);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+  transition: transform 120ms;
+}
+input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--tk-brand);
+  border-radius: 999px;
+  background: var(--tk-bg-surface);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+input[type='range']:hover::-webkit-slider-thumb,
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+input[type='range']:focus-visible {
+  outline: none;
+}
+input[type='range']:disabled {
+  cursor: not-allowed;
+}
+
+/* Number fields: hide the OS spinner buttons (values are typed or nudged with arrow keys). */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Color inputs render as a plain rounded swatch. */
+input[type='color'] {
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type='color']::-webkit-color-swatch {
+  border: 1px solid var(--tk-border-strong);
+  border-radius: 4px;
+}
+input[type='color']::-moz-color-swatch {
+  border: 1px solid var(--tk-border-strong);
+  border-radius: 4px;
+}

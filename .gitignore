@@ -1,0 +1,44 @@
+# Compiled root binaries (root-anchored so cmd/diagramforge/ is NEVER ignored!)
+/diagramforge
+/diagramforge.exe
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Build & release output directories (root-anchored so cmd/diagramforge/dist/ stays tracked!)
+/bin/
+/build/
+/dist/
+/web/dist/
+node_modules/
+/coverage/
+
+# Runtime SQLite databases, WAL files, keys & local state (root-anchored so internal/asset/data/ stays tracked!)
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+.master.key
+.secret.key
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+*.log
+tmp/
+*.tmp
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

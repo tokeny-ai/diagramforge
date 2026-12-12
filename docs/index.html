@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绘界 DiagramForge — 17 MiB 纯 Go 单文件架构图、手绘白板与实时协同引擎</title>
+  <meta name="description" content="绘界 DiagramForge：一个 17 MiB 纯 Go 单二进制，融合精绘架构图、手绘白板、实时多人协同、零 Key AI 副驾驶、自托管 MCP 与 16:9 演播室。标准 Apache-2.0 开源，零 Headless Chrome，30 秒启动。" />
+  <meta name="theme-color" content="#4F46E5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%23fff'/%3E%3Cpath d='M14 10h6a2 2 0 0 1 2 2v6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='22' r='3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('dfg-theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-code: #0f172a;
+      --bg-glass: rgba(255, 255, 255, 0.82);
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --accent-start: #4f46e5;
+      --accent-end: #0ea5e9;
+      --accent-soft: rgba(79, 70, 229, 0.08);
+      --accent-soft-border: rgba(79, 70, 229, 0.22);
+      --accent-text: #4338ca;
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --dot-color: rgba(15, 23, 42, 0.09);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 60px -18px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.06);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090d16;
+      --bg-subtle: #0f1524;
+      --bg-elevated: #121a2b;
+      --bg-code: #060911;
+      --bg-glass: rgba(9, 13, 22, 0.82);
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --accent-start: #6366f1;
+      --accent-end: #38bdf8;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --accent-soft-border: rgba(99, 102, 241, 0.35);
+      --accent-text: #a5b4fc;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --dot-color: rgba(148, 163, 184, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 28px 70px -18px rgba(0, 0, 0, 0.72);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Glassmorphic Sticky Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-soft-border);
+      letter-spacing: 0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.15s ease, background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-icon:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      padding: 12px 24px 18px;
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    .mobile-drawer a {
+      display: block;
+      padding: 10px 4px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mobile-drawer a:last-child {
+      border-bottom: none;
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 72px 0 56px;
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -140px 50% auto auto;
+      transform: translateX(50%);
+      width: 960px;
+      height: 520px;
+      background: radial-gradient(ellipse at center, rgba(79, 70, 229, 0.16) 0%, rgba(14, 165, 233, 0.11) 42%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    [data-theme="dark"] .hero::before {
+      background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.24) 0%, rgba(56, 189, 248, 0.13) 42%, transparent 72%);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 120px;
+      background: linear-gradient(to bottom, transparent, var(--bg));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      max-width: 940px;
+      margin: 0 auto;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+
+    .hero h1 {
+      margin: 0 0 20px;
+      font-size: clamp(30px, 4.4vw, 52px);
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .gradient-text {
+      background: linear-gradient(110deg, var(--accent-start) 0%, var(--accent-end) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      margin: 0 auto 30px;
+      max-width: 740px;
+      font-size: clamp(15px, 1.5vw, 17.5px);
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(110deg, var(--accent-start), var(--accent-end));
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 22px -6px rgba(79, 70, 229, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      box-shadow: 0 12px 28px -6px rgba(79, 70, 229, 0.65);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-1px);
+      background: var(--bg-subtle);
+      border-color: var(--accent-soft-border);
+    }
+
+    /* Quick-start 1-click Copy Bar */
+    .quick-cmd-wrap {
+      max-width: 820px;
+      margin: 0 auto 44px;
+      text-align: left;
+      background: var(--bg-code);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .quick-cmd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .terminal-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .terminal-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .terminal-dots span:nth-child(1) { background: #f87171; }
+    .terminal-dots span:nth-child(2) { background: #fbbf24; }
+    .terminal-dots span:nth-child(3) { background: #34d399; }
+
+    .quick-cmd-body {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+    }
+
+    .quick-cmd-code {
+      flex: 1;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.5;
+      scrollbar-width: thin;
+    }
+
+    .quick-cmd-code .prompt-sym {
+      color: #38bdf8;
+      user-select: none;
+      margin-right: 8px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .copy-btn.copied {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+
+    /* 4-Card KPI Bar */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      text-align: left;
+    }
+
+    .kpi-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-soft-border);
+      box-shadow: var(--shadow-md);
+    }
+
+    .kpi-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin-bottom: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 2.2vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .kpi-subval {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      margin-left: 4px;
+    }
+
+    .kpi-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* Sections */
+    .section {
+      padding: 76px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-subtle {
+      background: var(--bg-subtle);
+    }
+
+    .section-head {
+      max-width: 720px;
+      margin: 0 auto 40px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-soft-border);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.24;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 15.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 6-Tab Screenshot Gallery */
+    .gallery-shell {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .gallery-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .gallery-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .gallery-tab:hover {
+      color: var(--text);
+      background: var(--bg-elevated);
+    }
+
+    .gallery-tab[aria-selected="true"] {
+      color: var(--text);
+      background: var(--bg-elevated);
+      border-color: var(--accent-soft-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .gallery-stage {
+      position: relative;
+      background: var(--bg-subtle);
+      padding: 16px 16px 0;
+    }
+
+    .browser-chrome {
+      border-radius: 12px 12px 0 0;
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .browser-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 12px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 420px;
+    }
+
+    .gallery-img-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: #0b1020;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+
+    .gallery-img-btn img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top center;
+      transition: transform 0.28s ease;
+    }
+
+    .gallery-img-btn:hover img {
+      transform: scale(1.012);
+    }
+
+    .zoom-hint {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+    }
+
+    .gallery-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .caption-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .caption-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-soft-border);
+    }
+
+    .caption-text {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .gallery-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Bento 6-Card Features */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .bento-card {
+      grid-column: span 4;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .bento-card.span-7 { grid-column: span 7; }
+    .bento-card.span-5 { grid-column: span 5; }
+    .bento-card.span-6 { grid-column: span 6; }
+
+    .bento-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-soft-border);
+      box-shadow: var(--shadow-md);
+    }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-soft-border);
+    }
+
+    .bento-card h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+    }
+
+    .bento-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .metric-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .chip.pass {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.28);
+      color: var(--emerald);
+    }
+
+    /* POC Benchmarks */
+    .bench-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .bench-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 20px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .bench-env {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .bench-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 28px;
+    }
+
+    .bench-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bench-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bench-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bench-numbers {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bench-actual {
+      font-weight: 800;
+      color: var(--accent-text);
+    }
+
+    .bench-limit {
+      color: var(--text-muted);
+    }
+
+    .bench-track {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .bench-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bench-fill.is-visible {
+      width: var(--target-w);
+    }
+
+    .bench-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .bench-headroom {
+      font-weight: 600;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .bench-footer {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .link-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .link-inline:hover {
+      text-decoration: underline;
+    }
+
+    /* Comparison Matrix */
+    .table-wrap {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow-x: auto;
+    }
+
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 13.5px;
+    }
+
+    .cmp-table th,
+    .cmp-table td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .cmp-table thead th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .cmp-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cmp-table th.col-dfg,
+    .cmp-table td.col-dfg {
+      background: var(--accent-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .cmp-table thead th.col-dfg {
+      color: var(--accent-text);
+    }
+
+    .cmp-table td:first-child,
+    .cmp-table th:first-child {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .tag-yes {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .tag-mid {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .tag-no {
+      color: var(--text-muted);
+    }
+
+    /* 30s Quick Start & MCP */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+
+    .step-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      background: linear-gradient(120deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+    }
+
+    .step-item h4 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .step-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .code-card {
+      background: var(--bg-code);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    .code-card pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+
+    .hl-key { color: #7dd3fc; }
+    .hl-str { color: #86efac; }
+    .hl-com { color: #64748b; }
+
+    .mcp-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .mcp-tool {
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .mcp-tool code {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-text);
+      margin-bottom: 3px;
+    }
+
+    .mcp-tool span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .guardrail-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    /* Apache-2.0 & SPI Section */
+    .license-banner {
+      background: linear-gradient(135deg, var(--accent-soft), rgba(14, 165, 233, 0.08));
+      border: 1px solid var(--accent-soft-border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .license-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .license-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .license-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+
+    .permit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .permit-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .permit-card strong {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .permit-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .spi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spi-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .spi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .spi-id {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .spi-iface {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .spi-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(6, 9, 17, 0.88);
+      backdrop-filter: blur(10px);
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-dialog {
+      position: relative;
+      max-width: 1280px;
+      width: 100%;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #f8fafc;
+    }
+
+    .lightbox-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .lightbox-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .lb-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .lightbox-img-wrap {
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0b1020;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+    }
+
+    .lightbox-img-wrap img {
+      width: 100%;
+      height: auto;
+      max-height: 78vh;
+      object-fit: contain;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      padding: 40px 0 48px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--accent-text);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1060px) {
+      .nav-links {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bento-card,
+      .bento-card.span-7,
+      .bento-card.span-5,
+      .bento-card.span-6 {
+        grid-column: span 6;
+      }
+      .permit-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .spi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .col-5, .col-7, .col-6 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 0 16px;
+      }
+      .hero {
+        padding: 44px 0 36px;
+      }
+      .section {
+        padding: 52px 0;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .bento-card,
+      .bento-card.span-7,
+      .bento-card.span-5,
+      .bento-card.span-6 {
+        grid-column: span 12;
+      }
+      .bench-list {
+        grid-template-columns: 1fr;
+      }
+      .bench-panel,
+      .license-banner {
+        padding: 20px 16px;
+      }
+      .permit-grid,
+      .spi-grid,
+      .mcp-tools-grid {
+        grid-template-columns: 1fr;
+      }
+      .quick-cmd-body {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .copy-btn {
+        justify-content: center;
+      }
+      .btn-ghost span.hide-xs {
+        display: none;
+      }
+      .browser-url {
+        display: none;
+      }
+      .gallery-nav .kbd-hint {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .bench-fill { transition: none; width: var(--target-w); }
+      .gallery-img-btn img { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Glassmorphic Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="绘界 DiagramForge 首页">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="dfg-logo-g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4F46E5" />
+              <stop offset="100%" stop-color="#0EA5E9" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8.5" fill="url(#dfg-logo-g)" />
+          <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2" />
+          <rect x="18" y="18" width="8" height="8" rx="2" fill="#FFFFFF" />
+          <path d="M14 10H20C21.1046 10 22 10.8954 22 12V18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+          <circle cx="10" cy="22" r="3" stroke="#FFFFFF" stroke-width="2" />
+        </svg>
+        <span>绘界 DiagramForge</span>
+        <span class="brand-badge">Apache-2.0</span>
+      </a>
+
+      <nav aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="#gallery">实拍画廊</a></li>
+          <li><a href="#features">核心特性</a></li>
+          <li><a href="#benchmarks">性能实测</a></li>
+          <li><a href="#compare">竞品对比</a></li>
+          <li><a href="#quickstart">30 秒启动</a></li>
+          <li><a href="#mcp">MCP</a></li>
+          <li><a href="#license">Apache-2.0</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn-ghost" href="https://github.com/tokeny-ai/diagramforge" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+          </svg>
+          <span class="hide-xs">GitHub</span>
+        </a>
+        <a class="btn-ghost" href="https://gitee.com/tokeny-ai/diagramforge" target="_blank" rel="noopener noreferrer" aria-label="Gitee 仓库">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0h-.016zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z" />
+          </svg>
+          <span class="hide-xs">Gitee</span>
+        </a>
+        <button class="btn-icon" id="themeToggle" type="button" aria-label="切换浅色/深色主题" title="切换浅色/深色主题">
+          <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+        <button class="btn-icon mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="展开导航菜单" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" aria-label="移动端导航">
+      <a href="#gallery">实拍画廊</a>
+      <a href="#features">核心特性</a>
+      <a href="#benchmarks">性能实测</a>
+      <a href="#compare">竞品对比</a>
+      <a href="#quickstart">30 秒启动</a>
+      <a href="#mcp">自托管 MCP</a>
+      <a href="#license">标准 Apache-2.0</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-pill">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span>CGO_ENABLED=0 纯 Go 单二进制 · 零 Headless Chrome · 标准 Apache-2.0</span>
+        </div>
+
+        <h1>
+          一个 <span class="gradient-text">17 MiB 纯 Go 单文件</span>，融合精绘架构图、手绘白板、实时协同、AI 副驾驶与 16:9 演播室
+        </h1>
+
+        <p class="hero-subtitle">
+          告别数百 MB 容器、JVM 依赖与浏览器导出黑盒。绘界 DiagramForge 内置全量前端、152 枚合规图元与 14 套精选行业样板，单命令 30 秒开箱启动；支持精绘/手绘无抖动双切、0% 穿模正交避障、百人实时协同、零 Key AI 副驾驶与原生自托管 <code>/mcp</code>。
+        </p>
+
+        <div class="hero-ctas">
+          <a class="btn-primary" href="#quickstart">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            30 秒本地启动
+          </a>
+          <a class="btn-secondary" href="#gallery">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            查看 6 组 HD 实拍
+          </a>
+          <a class="btn-secondary" href="https://github.com/tokeny-ai/diagramforge/blob/main/docs/poc/POC-summary.md" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="m19 9-5 5-4-4-3 3" />
+            </svg>
+            查看 POC 实测报告
+          </a>
+        </div>
+
+        <!-- 1-click Copy Quick-Start Command -->
+        <div class="quick-cmd-wrap" role="region" aria-label="一键快速启动命令">
+          <div class="quick-cmd-top">
+            <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span>零数据库 · 零 API Key · 启动后访问 <code>http://127.0.0.1:8088</code></span>
+          </div>
+          <div class="quick-cmd-body">
+            <div class="quick-cmd-code" id="heroCmd"><span class="prompt-sym">$</span>git clone https://github.com/tokeny-ai/diagramforge.git &amp;&amp; cd diagramforge &amp;&amp; go run ./cmd/diagramforge --demo=true --auto-login-unsafe=true</div>
+            <button class="copy-btn" type="button" data-copy="git clone https://github.com/tokeny-ai/diagramforge.git && cd diagramforge && go run ./cmd/diagramforge --demo=true --auto-login-unsafe=true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>一键复制</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Card Real KPI Bar -->
+        <div class="kpi-grid" aria-label="核心实测指标">
+          <article class="kpi-card">
+            <div class="kpi-tag">单二进制体积 · CGO_ENABLED=0</div>
+            <div class="kpi-value">17.15 MiB <span class="kpi-subval">Linux 16.95</span></div>
+            <p class="kpi-desc">Windows / Linux 零 UPX 单二进制，内置全量前端 + 152 合规图元 + 14 套样板，零 Headless Chrome。</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-tag">正交避障 A* 路由 · 100×50 障碍</div>
+            <div class="kpi-value">0.318 ms <span class="kpi-subval">0.00% 穿模</span></div>
+            <p class="kpi-desc">Hanan 稀疏可见性网格 + 美学代价 A* 路由 P99 仅 0.318 ms（P50 0.200 ms），可行通道零穿模。</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-tag">实时协同 · 100 并发 × 10 画布</div>
+            <div class="kpi-value">4.035 ms <span class="kpi-subval">BUSY = 0</span></div>
+            <p class="kpi-desc">RoomActor + SQLite WAL 批写压测 P99 4.035 ms，<code>SQLITE_BUSY = 0</code>，断网重连全端 Hash 100% 一致。</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-tag">零 Chrome 纯矢量 PDF 导出</div>
+            <div class="kpi-value">78.0 KB <span class="kpi-subval">P99 18.67ms</span></div>
+            <p class="kpi-desc">300 互异汉字 + 50 图标 <code>gopdf + sfnt</code> 动态字形子集化（<code>cmap 300/300</code>），告别模糊位图与 Chromium。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Tab Interactive Screenshot Gallery -->
+    <section class="section section-subtle" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">16:10 真实界面实拍</div>
+          <h2>所见即所得的高工艺工作台</h2>
+          <p>以下 6 张均为 DiagramForge 本地实机运行截取的 1024×640（16:10）高清实拍图。点击标签或使用方向键切换，点击图片可打开全屏 Lightbox 细看细节。</p>
+        </div>
+
+        <div class="gallery-shell" id="galleryShell">
+          <div class="gallery-tabs" role="tablist" aria-label="功能界面实拍标签">
+            <button class="gallery-tab" role="tab" type="button" id="tab-0" aria-selected="true" aria-controls="galleryPanel" data-idx="0">
+              <span class="tab-num">01</span> 精绘架构工作台
+            </button>
+            <button class="gallery-tab" role="tab" type="button" id="tab-1" aria-selected="false" aria-controls="galleryPanel" data-idx="1">
+              <span class="tab-num">02</span> 手绘白板双模
+            </button>
+            <button class="gallery-tab" role="tab" type="button" id="tab-2" aria-selected="false" aria-controls="galleryPanel" data-idx="2">
+              <span class="tab-num">03</span> 14 套样板中心
+            </button>
+            <button class="gallery-tab" role="tab" type="button" id="tab-3" aria-selected="false" aria-controls="galleryPanel" data-idx="3">
+              <span class="tab-num">04</span> AI 副驾驶与体检
+            </button>
+            <button class="gallery-tab" role="tab" type="button" id="tab-4" aria-selected="false" aria-controls="galleryPanel" data-idx="4">
+              <span class="tab-num">05</span> SQL DDL / ER 导入
+            </button>
+            <button class="gallery-tab" role="tab" type="button" id="tab-5" aria-selected="false" aria-controls="galleryPanel" data-idx="5">
+              <span class="tab-num">06</span> 16:9 帧演播室
+            </button>
+          </div>
+
+          <div class="gallery-stage" id="galleryPanel" role="tabpanel" aria-labelledby="tab-0">
+            <div class="browser-chrome">
+              <div class="browser-bar">
+                <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="browser-url" id="galleryUrl">http://127.0.0.1:8088/doc/flagship-cloud-native?mode=formal</span>
+                <span id="galleryCounter" style="font-family:var(--font-mono)">1 / 6</span>
+              </div>
+              <button class="gallery-img-btn" id="openLightboxBtn" type="button" aria-label="放大查看当前实拍截图">
+                <img id="galleryImg" src="./images/01-studio-formal.png" alt="绘界 DiagramForge 精绘架构工作台实拍" width="1024" height="640" loading="eager" />
+                <span class="zoom-hint">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+                  </svg>
+                  点击全屏高清放大
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gallery-footer">
+            <div class="caption-group">
+              <span class="caption-badge" id="galleryBadge">精绘模式 · Formal</span>
+              <p class="caption-text" id="galleryCaption">清晰锐利的 Visio 级系统架构工作台：左侧 152 枚合规图元与语义容器，中央 0% 穿模正交避障路由，右侧属性与实时协同状态栏。</p>
+            </div>
+            <div class="gallery-nav">
+              <span class="kbd-hint">快捷键 <span class="kbd">←</span> <span class="kbd">→</span></span>
+              <button class="btn-icon" id="prevSlideBtn" type="button" aria-label="上一张截图">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+              </button>
+              <button class="btn-icon" id="nextSlideBtn" type="button" aria-label="下一张截图">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Card Bento Core Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">核心工程能力</div>
+          <h2>一套统一场景图引擎，打通六大高频架构场景</h2>
+          <p>前后端共享纯计算几何与协议内核，拒绝拼凑式 iframe 与重型无头浏览器，每一项能力均经过红队反作弊压测验证。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-7">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="8" height="8" rx="2" />
+                <path d="M14 5.5c2.2-1 4.8.4 6 2.5 1 2-.5 5-2.8 5.5-2.4.5-4.4-1.3-4.2-3.8" />
+                <path d="M4 17c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0" />
+              </svg>
+            </div>
+            <h3>1. 精绘 ↔ 手绘一键双模切换，万级节点 60 FPS 预算</h3>
+            <p>基于纯 TypeScript Headless 3 层 Canvas 2D、RBush 空间索引与确定性 <code>seed</code> <code>Path2D</code> 缓存，同一份架构图可在正式评审（Formal）与头脑风暴手绘风（Sketch）之间毫秒级无抖动切换，10,000 节点 + 5,000 边连续跨屏平移稳居 Headless CPU 60 FPS 帧预算（≤ 16.67 ms）内。</p>
+            <div class="metric-chips">
+              <span class="chip pass">Formal P95 = 11.181 ms</span>
+              <span class="chip pass">Sketch P95 = 10.270 ms</span>
+              <span class="chip">RBush 10K 建树 7.938 ms</span>
+              <span class="chip">DPR≤2.0 显存 94.92 MB</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="6" height="6" rx="1.5" />
+                <rect x="15" y="15" width="6" height="6" rx="1.5" />
+                <path d="M9 6h6a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h6" />
+              </svg>
+            </div>
+            <h3>2. Visio 级正交避障路由 &amp; Sugiyama 自动分层</h3>
+            <p>自研 Hanan 稀疏可见性网格 + 美学代价（拐点/跨越/端口贴合）A* 避障算法，支持手动拖段钉死与多层级容器嵌套 Sugiyama 自动布局及 Tidy-Tree 子树排布。</p>
+            <div class="metric-chips">
+              <span class="chip pass">50 障碍 P99 = 0.318 ms</span>
+              <span class="chip pass">穿模率 0.00%</span>
+              <span class="chip">200 节点分层 P50 2.51 ms</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h3>3. 纯 Go 实时多人协同 &amp; 快照时光机</h3>
+            <p>单画布单 Goroutine <code>RoomActor</code> + 属性级 LWW-Element-Map + HLC 逻辑时钟 + Per-User Undo 安全撤销（绝不误撤队友改动）。瞬态光标 0 B 落盘，SQLite WAL Write-Behind 批写彻底消灭锁库。</p>
+            <div class="metric-chips">
+              <span class="chip pass">100 并发 SQLITE_BUSY = 0</span>
+              <span class="chip pass">断线重连 100% 强一致</span>
+              <span class="chip">WS 广播 P99 1.383 ms</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-7">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                <circle cx="12" cy="12" r="4" />
+                <path d="m18.36 5.64-2.12 2.12M7.76 16.24l-2.12 2.12M5.64 5.64l2.12 2.12M16.24 16.24l2.12 2.12" />
+              </svg>
+            </div>
+            <h3>4. 零 Key AI 架构副驾驶 + 自托管 <code>/mcp</code> 7 工具</h3>
+            <p>LLM 绝不瞎猜像素坐标，仅输出受 JSON Schema 校验的语义拓扑与增量 Patch，由确定性布局引擎精准落图。零 API Key 时可离线运行架构体检与样板生成；原生暴露 <code>/mcp</code> JSON-RPC 端点，破坏性修改强制触发 <code>dfg_apr_*</code> 人工审批护栏。</p>
+            <div class="metric-chips">
+              <span class="chip pass">零 Key 开箱可用</span>
+              <span class="chip">BYOK / 内网 Ollama</span>
+              <span class="chip">7 个原生 MCP 工具</span>
+              <span class="chip">紧凑语义拓扑 JSON</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-6">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <path d="M8 13h8M8 17h5" />
+              </svg>
+            </div>
+            <h3>5. <code>.drawio</code> / Mermaid / SQL DDL / <code>.dfg.png</code> 导入 + 零 Chrome 矢量 PDF</h3>
+            <p>单向高保真导入现有资产为原生可编辑图元，支持 <code>.dfg.png</code> 图码同源（往返 SHA-256 100% 一致）与 Deflate/Zstd 压缩炸弹纵深拦截（&lt; 3.6 ms）；后端纯 Go <code>gopdf + sfnt</code> 动态字形子集化导出可检索矢量 PDF。</p>
+            <div class="metric-chips">
+              <span class="chip pass">300 汉字 PDF 仅 78.0 KB</span>
+              <span class="chip">防 100MB 压缩炸弹</span>
+              <span class="chip">SVG / 4x PNG / PDF</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-6">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="14" rx="2" />
+                <path d="M8 21h8M12 18v3" />
+                <circle cx="15" cy="11" r="2" />
+              </svg>
+            </div>
+            <h3>6. 16:9 帧演播室 + 激光笔 + 152 合规图元与 BYOI 资产包</h3>
+            <p>无需切换 PPT：在无限画布中划定 16:9 <code>Frame</code> 镜头，按 <code>F5</code> 开启弹簧平滑漫游与协同激光笔，并可一键导出矢量 PDF 讲义。内置 152 枚纯中性原创矢量图元（零云厂商商标侵权风险），支持企业自建 BYOI 图标包。</p>
+            <div class="metric-chips">
+              <span class="chip pass">0 商标侵权风险</span>
+              <span class="chip">152 合规图元</span>
+              <span class="chip">14 套行业样板</span>
+              <span class="chip">BYOI 自定义图标包</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real POC Benchmark Bars -->
+    <section class="section section-subtle" id="benchmarks">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">100% 本机实测 · 反作弊复测通过</div>
+          <h2>拒绝纸面指标，每一条性能红线都有据可查</h2>
+          <p>所有基准均经 Gate A 两路红队反作弊审查（禁止 UPX 压缩、禁止 DCE 裁剪、禁止收敛兜底）并在真机环境复测采集。</p>
+        </div>
+
+        <div class="bench-panel" id="benchPanel">
+          <div class="bench-meta">
+            <div><strong>Gate A 复测结论：5/5 全部 PASS</strong>（全仓纯计算包零 <code>net/http</code> 传递污染 · 零已知 Goroutine/LRU 泄漏）</div>
+            <div class="bench-env">Win11 amd64 · Core Ultra 9 185H · Go 1.26.4 (CGO_ENABLED=0) · Node 22.21.1</div>
+          </div>
+
+          <div class="bench-list">
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">全量单二进制体积（含前端 + 152 图元 + 14 样板）</span>
+                <span class="bench-numbers"><span class="bench-actual">17.15</span> <span class="bench-limit">/ 18.00 MiB</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 95.3%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>Windows 17.15 MiB · Linux 16.95 MiB（禁 UPX）</span>
+                <span class="bench-headroom">达标 · 含完整工作台</span>
+              </div>
+            </div>
+
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">正交避障 A* 路由 P99（100 组 × 50 障碍）</span>
+                <span class="bench-numbers"><span class="bench-actual">0.318</span> <span class="bench-limit">/ 1.50 ms</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 21.2%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>POC-2 冻结红线 &lt; 1.50 ms · 穿模率 0.00%</span>
+                <span class="bench-headroom">快 4.7×（余量 78.8%）</span>
+              </div>
+            </div>
+
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">100 并发 × 10 画布实时协同 P99（SQLite WAL）</span>
+                <span class="bench-numbers"><span class="bench-actual">4.035</span> <span class="bench-limit">/ 25.0 ms</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 16.1%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>13,170 写 Op + 47 次断网重连 · SQLITE_BUSY = 0</span>
+                <span class="bench-headroom">快 6.2×（余量 83.9%）</span>
+              </div>
+            </div>
+
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">10,000 节点 + 5,000 边双模 Headless CPU P95</span>
+                <span class="bench-numbers"><span class="bench-actual">11.181</span> <span class="bench-limit">/ 16.67 ms</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 67.1%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>Formal P95 = 11.181 ms · Sketch 连续不折返 P95 = 10.270 ms</span>
+                <span class="bench-headroom">60 FPS CPU 预算内（余量 32.9%）</span>
+              </div>
+            </div>
+
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">纯 Go 矢量 PDF 导出热缓存 P99（零 Chrome）</span>
+                <span class="bench-numbers"><span class="bench-actual">18.67</span> <span class="bench-limit">/ 300 ms</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 6.2%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>真冷启首笔 55.78 ms · 热 LRU P99 18.67–27.24 ms</span>
+                <span class="bench-headroom">快 16.1×（余量 93.8%）</span>
+              </div>
+            </div>
+
+            <div class="bench-item">
+              <div class="bench-row-top">
+                <span class="bench-name">300 汉字 + 50 图标矢量 PDF 产出体积</span>
+                <span class="bench-numbers"><span class="bench-actual">78.0</span> <span class="bench-limit">/ 350 KB</span></span>
+              </div>
+              <div class="bench-track" aria-hidden="true">
+                <div class="bench-fill" style="--target-w: 22.3%;"></div>
+              </div>
+              <div class="bench-sub">
+                <span>动态 TrueType 子集化 · cmap = 300/300 全可复制</span>
+                <span class="bench-headroom">压缩余量 77.7%（4.5× 优于上限）</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bench-footer">
+            <span style="font-size:13px;color:var(--text-secondary)">想查看完整压测命令、原始日志与反作弊审计记录？</span>
+            <a class="link-inline" href="https://github.com/tokeny-ai/diagramforge/blob/main/docs/poc/POC-summary.md" target="_blank" rel="noopener noreferrer">
+              阅读完整 POC 压测总览（POC-1 ～ POC-5）
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Factual Comparison Matrix -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">客观能力矩阵</div>
+          <h2>与主流绘图与白板工具的真实对比</h2>
+          <p>基于各产品公开架构与开源自托管能力进行客观横向对比，助你快速判断是否匹配团队场景。</p>
+        </div>
+
+        <div class="table-wrap" role="region" aria-label="竞品对比表" tabindex="0">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>评估维度</th>
+                <th class="col-dfg">绘界 DiagramForge</th>
+                <th>Draw.io (diagrams.net)</th>
+                <th>Excalidraw</th>
+                <th>Mermaid</th>
+                <th>ProcessOn</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>私有化部署形态</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> 17 MiB 纯 Go 单文件，内置 SQLite WAL（附 PG 迁移脚本）</td>
+                <td>Tomcat/JVM 或静态前端（导出需重型后端）</td>
+                <td>前端开源；协同后端多依赖社区/商业方案</td>
+                <td>纯前端 JS 库，无内置持久化协同服务</td>
+                <td>闭源 SaaS 为主，私有化需商业采购</td>
+              </tr>
+              <tr>
+                <td>精绘 / 手绘双模</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> 同源场景图一键双切（10K 节点 CPU 60 FPS 预算）</td>
+                <td>偏传统精绘；手绘为附加粗糙滤镜</td>
+                <td>手绘白板体验极佳，缺少正式工程精绘</td>
+                <td>仅限文本渲染，不支持自由画布双模</td>
+                <td>精绘与手绘多为独立画布风格</td>
+              </tr>
+              <tr>
+                <td>正交避障 &amp; 自动布局</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> Hanan A* 0.318ms（0% 穿模）+ Sugiyama</td>
+                <td><span class="tag-yes">✓</span> 成熟手动正交连线，复杂拓扑偶发穿越</td>
+                <td><span class="tag-no">✕</span> 偏自由曲线/折线，无全局避障路由</td>
+                <td><span class="tag-yes">✓</span> 自动布局，但难以精细手动微调</td>
+                <td><span class="tag-mid">△</span> 基础正交连线，缺少全局避障求解</td>
+              </tr>
+              <tr>
+                <td>原生多人实时协同</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> 纯 Go RoomActor + LWW + 个人撤销 + 时光机</td>
+                <td>自托管版默认无开箱多人实时协同</td>
+                <td><span class="tag-mid">△</span> 端到端临时房间，持久化需自建服务</td>
+                <td><span class="tag-no">✕</span> 无内置实时画布协同</td>
+                <td><span class="tag-yes">✓</span> 云端支持，受套餐席位/文件数限制</td>
+              </tr>
+              <tr>
+                <td>零 Chrome 矢量 PDF</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> 纯 Go gopdf+sfnt（78 KB / 18.7 ms）</td>
+                <td>服务端 PDF 导出依赖 Headless Chrome</td>
+                <td>原生仅 PNG/SVG，无内嵌中文字体 PDF</td>
+                <td>依赖浏览器打印或 Puppeteer</td>
+                <td>云端导出，免费版含水印/额度限制</td>
+              </tr>
+              <tr>
+                <td>AI 副驾驶 &amp; 原生 MCP</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> 零 Key 本地技能 + BYOK/Ollama + 原生 <code>/mcp</code></td>
+                <td>有限 AI 生成，无原生自托管 MCP Server</td>
+                <td>仅部分文本转图实验能力，无原生 MCP</td>
+                <td>适合 LLM 生成源码，无交互式审批闭环</td>
+                <td>闭源云端 AI 额度计费，无内网 MCP</td>
+              </tr>
+              <tr>
+                <td>16:9 帧演播室</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> Frame 弹簧巡航 + 协同激光笔 + PDF 讲义</td>
+                <td>无独立多帧镜头演播室</td>
+                <td><span class="tag-mid">△</span> 支持 Frame，无内置协同激光笔讲义流</td>
+                <td><span class="tag-no">✕</span> 无演播模式</td>
+                <td><span class="tag-mid">△</span> 演示模式偏基础</td>
+              </tr>
+              <tr>
+                <td>开源协议与商业许可</td>
+                <td class="col-dfg"><span class="tag-yes">✓</span> <strong>标准 Apache-2.0</strong>（零席位锁 / 零 No-SaaS）</td>
+                <td>Apache-2.0（部分商业集成另行授权）</td>
+                <td>MIT（核心画布开源，Plus 云端闭源）</td>
+                <td>MIT（Chart/协作云端闭源）</td>
+                <td>闭源商业 SaaS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 30-Second Quick Start -->
+    <section class="section section-subtle" id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">零运维 · 30 秒开箱</div>
+          <h2>一条命令跑起完整工作台</h2>
+          <p>无需 Docker Compose 编排一堆容器，也无需申请任何第三方 Key。冷启自动初始化 SQLite WAL、演示空间与 6 套预装旗舰文档（含 3 帧演播室）。</p>
+        </div>
+
+        <div class="split-grid">
+          <div class="col-5">
+            <div class="step-card">
+              <div class="step-list">
+                <div class="step-item">
+                  <span class="step-num">1</span>
+                  <div>
+                    <h4>拉取代码并直接启动（内置全量演示数据）</h4>
+                    <p>默认监听 <code>127.0.0.1:8088</code>，仅回环地址自动演示登录，外网/反代请求严格拒绝对话安全兜底。</p>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <span class="step-num">2</span>
+                  <div>
+                    <h4>体验精绘/手绘双切、避障路由与 F5 演播</h4>
+                    <p>打开默认旗舰微服务架构图，点击顶部双模开关、拖动任意节点观察 0% 穿模实时重算，或按 <code>F5</code> 进入 16:9 演播室。</p>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <span class="step-num">3</span>
+                  <div>
+                    <h4>一键编译 17 MiB 纯 Go 单二进制上线</h4>
+                    <p>支持 <code>CGO_ENABLED=0</code> 静态构建单文件，内置纯 Go SQLite WAL 持久化并预置 SQLite / PostgreSQL 15+ 双库对齐迁移脚本。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-7" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>方式 A · 源码 30 秒体验（需 Go 1.26+）</span>
+                <button class="copy-btn" type="button" data-copy="git clone https://github.com/tokeny-ai/diagramforge.git
+cd diagramforge
+go run ./cmd/diagramforge --demo=true --auto-login-unsafe=true">
+                  <span>复制命令</span>
+                </button>
+              </div>
+              <pre><code><span class="hl-com"># 克隆仓库并启动内置演示工作台（默认 127.0.0.1:8088）</span>
+git clone https://github.com/tokeny-ai/diagramforge.git
+cd diagramforge
+go run ./cmd/diagramforge --demo=true --auto-login-unsafe=true</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>方式 B · 编译纯 Go 零 CGO 单二进制（Linux / macOS · Win 请用 PowerShell 设置 $env:CGO_ENABLED="0"）</span>
+                <button class="copy-btn" type="button" data-copy="CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o diagramforge ./cmd/diagramforge
+./diagramforge --addr 127.0.0.1:8088 --data-dir ./data">
+                  <span>复制命令</span>
+                </button>
+              </div>
+              <pre><code><span class="hl-com"># 无 UPX · 无 Headless Chrome · 零 CGO 单文件（Linux ~16.95 MiB / Win ~17.15 MiB）</span>
+CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o diagramforge ./cmd/diagramforge
+./diagramforge --addr 127.0.0.1:8088 --data-dir ./data</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Self-Hosted /mcp Quick Connect -->
+    <section class="section" id="mcp">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">AI IDE 原生协同 · Streamable HTTP MCP</div>
+          <h2>自托管 <code>/mcp</code> 端点，让 AI IDE 直接画架构图</h2>
+          <p>零外部云中转，直接在内网将 Cursor、Claude Code 或 Antigravity 接入本地 DiagramForge 实例（协议版本 <code>2025-03-26</code>）。所有 AI 改动均落入协同历史栈，一键撤销、全程审计。</p>
+        </div>
+
+        <div class="split-grid">
+          <div class="col-6">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>MCP 客户端配置（Cursor / Claude Code / Antigravity）</span>
+                <button class="copy-btn" type="button" data-copy='{
+  "mcpServers": {
+    "diagramforge": {
+      "url": "http://127.0.0.1:8088/mcp",
+      "headers": {
+        "Authorization": "Bearer dfg_key_your_mcp_token"
+      }
+    }
+  }
+}'>
+                  <span>一键复制 JSON</span>
+                </button>
+              </div>
+              <pre><code>{
+  <span class="hl-key">"mcpServers"</span>: {
+    <span class="hl-key">"diagramforge"</span>: {
+      <span class="hl-key">"url"</span>: <span class="hl-str">"http://127.0.0.1:8088/mcp"</span>,
+      <span class="hl-key">"headers"</span>: {
+        <span class="hl-key">"Authorization"</span>: <span class="hl-str">"Bearer dfg_key_your_mcp_token"</span>
+      }
+    }
+  }
+}</code></pre>
+            </div>
+
+            <div class="guardrail-banner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <div>
+                <strong>破坏性变更人工审批护栏：</strong>MCP Key 默认最小权限（<code>mcp:invoke</code> + 指定工作区/文档白名单），涉及批量删改的语义 Patch 将暂停并返回 <code>dfg_apr_*</code> 审批链接，由画布侧人工确认后方可执行；画布文本均封装于 <code>untrusted_canvas_data</code> 边界防间接提示注入。
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div style="font-size:14px;font-weight:700;margin-bottom:4px;">原生暴露的 7 个安全 MCP 工具</div>
+            <p style="margin:0;font-size:13px;color:var(--text-secondary);">无需 LLM 拼接脆弱坐标，全部经纯 Go 确定性 Sugiyama 分层 + Hanan A* 避障落图：</p>
+            <div class="mcp-tools-grid">
+              <div class="mcp-tool">
+                <code>list_documents</code>
+                <span>按权限范围检索工作区与文档列表</span>
+              </div>
+              <div class="mcp-tool">
+                <code>get_document_summary</code>
+                <span>读取无坐标语义拓扑摘要（含注入隔离边界）</span>
+              </div>
+              <div class="mcp-tool">
+                <code>create_diagram_from_topology</code>
+                <span>由语义拓扑 JSON 一键生成零重叠架构图</span>
+              </div>
+              <div class="mcp-tool">
+                <code>apply_semantic_patch</code>
+                <span>局部增量增删改节点/连线，高危变更触发审批</span>
+              </div>
+              <div class="mcp-tool">
+                <code>import_sql_ddl_er</code>
+                <span>解析 SQL DDL 自动生成外键关联 ER 实体图</span>
+              </div>
+              <div class="mcp-tool">
+                <code>audit_architecture</code>
+                <span>离线/AI 识别单点故障、循环依赖与隔离缺陷</span>
+              </div>
+              <div class="mcp-tool" style="grid-column: 1 / -1;">
+                <code>export_mermaid</code>
+                <span>将当前画布导出为干净可读的只读 Mermaid 代码，无缝回流 PR 与技术文档</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Standard Apache-2.0 & 6 SPI Extension Points -->
+    <section class="section section-subtle" id="license">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">OSI 纯宽松开源 · 架构高可扩展</div>
+          <h2>标准 Apache-2.0 协议与 6 大 SPI 扩展接缝</h2>
+          <p>核心仓库采用纯标准 <strong>Apache-2.0</strong> 协议，<strong>绝无 No-SaaS 限制、绝无席位锁、绝无强制水印</strong>。同时在 <code>internal/platform/ext</code> 预留 6 个清晰解耦的 Go 接口，方便企业无缝对接现有基础设施。</p>
+        </div>
+
+        <div class="license-banner">
+          <div class="license-top">
+            <div class="license-title">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <div>
+                <h3 style="margin:0;font-size:20px;font-weight:800;">Standard Apache License 2.0</h3>
+                <div style="font-size:13px;color:var(--text-secondary)">法务零障碍 · 社区友好 · 全依赖树零 GPL/AGPL 传染</div>
+              </div>
+            </div>
+            <span class="license-badge">✓ 100% OSI 宽松开源 · 零 No-SaaS 限制</span>
+          </div>
+
+          <div class="permit-grid">
+            <div class="permit-card">
+              <strong><span style="color:var(--emerald)">✓</span> 个人与开源社区</strong>
+              <p>永久免费使用、修改与分发，无文件数、席位数与画布导出水印限制。</p>
+            </div>
+            <div class="permit-card">
+              <strong><span style="color:var(--emerald)">✓</span> 企业内网私有化</strong>
+              <p>自由部署于内网服务器或 K8s 集群，搭配 SQLite 或 PostgreSQL 零外部依赖。</p>
+            </div>
+            <div class="permit-card">
+              <strong><span style="color:var(--emerald)">✓</span> 商业 SaaS 托管</strong>
+              <p>标准 Apache-2.0 明确允许用于商业托管与云服务，不附加任何反云/No-SaaS 条款。</p>
+            </div>
+            <div class="permit-card">
+              <strong><span style="color:var(--emerald)">✓</span> ISV &amp; OEM 嵌入</strong>
+              <p>可自由集成至知识库、低代码、DevOps 与研发效能平台，完整保留版权声明即可。</p>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:17px;font-weight:700;">6 个核心 SPI 扩展接缝（<code>internal/platform/ext</code>）</h3>
+          <span style="font-size:12.5px;color:var(--text-muted)">同一套核心引擎，按需插拔企业级认证、权限、集群总线与防泄密水印</span>
+        </div>
+
+        <div class="spi-grid">
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.auth</span>
+              <span class="spi-iface">Authenticator</span>
+            </div>
+            <p>内置本地会话、JWT 与 API Key；无缝接入企业 OIDC、SAML 2.0、LDAP 及飞书/企微/钉钉单点登录。</p>
+          </div>
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.rbac</span>
+              <span class="spi-iface">PolicyEvaluator</span>
+            </div>
+            <p>默认提供空间 3 角色 + 防 IDOR 租户边界守卫；可扩展至文档级细粒度 ACL 与部门组织树授权。</p>
+          </div>
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.audit_sink</span>
+              <span class="spi-iface">AuditSink</span>
+            </div>
+            <p>默认落盘 HMAC-SHA256 不可变哈希链审计日志；支持流式外发至企业 SIEM / Splunk / SLS。</p>
+          </div>
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.collab_bus</span>
+              <span class="spi-iface">ClusterBus</span>
+            </div>
+            <p>单机模式零依赖走进程内内存 Hub；多副本高可用集群可插拔 Redis Pub/Sub 跨节点协同总线。</p>
+          </div>
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.watermark</span>
+              <span class="spi-iface">WatermarkRenderer</span>
+            </div>
+            <p>开源版默认 No-op 零水印；金融/政企场景可接入动态人员明暗水印，同步覆写 SVG 与矢量 PDF。</p>
+          </div>
+          <div class="spi-card">
+            <div class="spi-head">
+              <span class="spi-id">ext.branding</span>
+              <span class="spi-iface">BrandingProvider</span>
+            </div>
+            <p>支持按租户定制应用名称、SVG Logo、Favicon 及嵌入白名单域名（<code>AllowedEmbedOrigins</code>），赋能 OEM 白标。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand" style="font-size:15px;">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="url(#dfg-logo-g)" />
+            <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2" />
+            <rect x="18" y="18" width="8" height="8" rx="2" fill="#FFFFFF" />
+            <path d="M14 10H20C21.1046 10 22 10.8954 22 12V18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+            <circle cx="10" cy="22" r="3" stroke="#FFFFFF" stroke-width="2" />
+          </svg>
+          <span>绘界 DiagramForge</span>
+        </div>
+        <div class="footer-meta">100% 零外链纯静态产品页 · 基于标准 Apache-2.0 协议开源</div>
+      </div>
+
+      <nav class="footer-links" aria-label="文档与开源链接">
+        <a href="https://github.com/tokeny-ai/diagramforge/blob/main/docs/02-%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1.md" target="_blank" rel="noopener noreferrer">系统设计</a>
+        <a href="https://github.com/tokeny-ai/diagramforge/blob/main/docs/03-%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md" target="_blank" rel="noopener noreferrer">技术方案</a>
+        <a href="https://github.com/tokeny-ai/diagramforge/blob/main/docs/poc/POC-summary.md" target="_blank" rel="noopener noreferrer">POC 压测总览</a>
+        <a href="https://github.com/tokeny-ai/diagramforge" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle" aria-hidden="true">
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <span class="lightbox-title" id="lbTitle">01 · 精绘架构工作台</span>
+        <div class="lightbox-controls">
+          <button class="lb-btn" id="lbPrev" type="button" aria-label="上一张">← 上一张</button>
+          <button class="lb-btn" id="lbNext" type="button" aria-label="下一张">下一张 →</button>
+          <button class="lb-btn" id="lbClose" type="button" aria-label="关闭大图">关闭 (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lbImg" src="./images/01-studio-formal.png" alt="全屏高清预览" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* 1. Light / Dark Theme Toggle (persisted in localStorage) */
+      var html = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      var iconSun = document.getElementById('iconSun');
+      var iconMoon = document.getElementById('iconMoon');
+
+      function syncThemeIcons() {
+        var isDark = html.getAttribute('data-theme') === 'dark';
+        iconSun.style.display = isDark ? 'block' : 'none';
+        iconMoon.style.display = isDark ? 'none' : 'block';
+      }
+
+      syncThemeIcons();
+      themeBtn.addEventListener('click', function () {
+        var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        try { localStorage.setItem('dfg-theme', next); } catch (e) {}
+        syncThemeIcons();
+      });
+
+      /* 2. Mobile Nav Drawer */
+      var mobileBtn = document.getElementById('mobileMenuBtn');
+      var mobileDrawer = document.getElementById('mobileDrawer');
+      mobileBtn.addEventListener('click', function () {
+        var open = mobileDrawer.classList.toggle('open');
+        mobileBtn.setAttribute('aria-expanded', String(open));
+      });
+      mobileDrawer.addEventListener('click', function (e) {
+        if (e.target.tagName === 'A') {
+          mobileDrawer.classList.remove('open');
+          mobileBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      /* 3. 1-Click Copy Buttons with Instant Feedback + file:// Fallback */
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      var copyButtons = document.querySelectorAll('[data-copy]');
+      copyButtons.forEach(function (btn) {
+        var labelSpan = btn.querySelector('span');
+        var originalLabel = labelSpan ? labelSpan.textContent : btn.textContent;
+        var timer = null;
+
+        btn.addEventListener('click', function () {
+          var payload = btn.getAttribute('data-copy') || '';
+          copyText(payload).then(function () {
+            btn.classList.add('copied');
+            if (labelSpan) labelSpan.textContent = '已复制 ✓';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () {
+              btn.classList.remove('copied');
+              if (labelSpan) labelSpan.textContent = originalLabel;
+            }, 2200);
+          });
+        });
+      });
+
+      /* 4. 6-Tab Interactive Screenshot Gallery + Fullscreen Lightbox */
+      var slides = [
+        {
+          src: './images/01-studio-formal.png',
+          title: '01 · 精绘架构工作台（Formal Studio）',
+          badge: '精绘模式 · Formal',
+          url: 'http://127.0.0.1:8088/doc/flagship-cloud-native?mode=formal',
+          caption: '清晰锐利的 Visio 级系统架构工作台：左侧 152 枚合规图元与语义容器，中央 0% 穿模正交避障路由，右侧属性检查器与实时协同状态栏。'
+        },
+        {
+          src: './images/02-sketch-workbench.png',
+          title: '02 · 手绘白板双模（Hand-Drawn Sketch）',
+          badge: '手绘双模 · Sketch',
+          url: 'http://127.0.0.1:8088/doc/flagship-cloud-native?mode=sketch',
+          caption: '同一份场景图一键切换 Excalidraw 级确定性手绘笔触，基于 seed 缓存 Path2D，10,000 节点连续跨屏平移 Headless CPU P95 仅 10.270 ms，零抖动不重绘。'
+        },
+        {
+          src: './images/03-template-market.png',
+          title: '03 · 14 套行业精选样板中心',
+          badge: '样板市场 · 14 套内置',
+          url: 'http://127.0.0.1:8088/templates',
+          caption: '覆盖微服务拓扑、K8s 多活、电商交易链路、DDD 限界上下文、ER 实体关系、C4 架构与线框原型，单二进制内置离线秒开。'
+        },
+        {
+          src: './images/04-ai-copilot-audit.png',
+          title: '04 · 零 Key AI 架构副驾驶与架构体检',
+          badge: 'AI 副驾驶 · 零 Key 可用',
+          url: 'http://127.0.0.1:8088/doc/flagship-cloud-native?panel=ai',
+          caption: '零 API Key 即可运行规则架构体检（单点故障、循环依赖、跨层直连）与样板生成；配置 BYOK 或内网 Ollama 解锁语义增量 Patch 与人工审批。'
+        },
+        {
+          src: './images/05-import-er.png',
+          title: '05 · SQL DDL / Mermaid / .drawio 一键导入与 ER 实体图',
+          badge: '多格式导入 · ER 自动排布',
+          url: 'http://127.0.0.1:8088/doc/order-billing-er?source=sql-ddl',
+          caption: '粘贴 SQL DDL、Mermaid 或上传 .drawio（内置 10MB 防压缩炸弹与 XSS 净化）即可自动 Sugiyama 分层与正交连线，生成原生可编辑图元。'
+        },
+        {
+          src: './images/06-frame-presenter.png',
+          title: '06 · 16:9 无限画布帧演播室与激光笔',
+          badge: 'F5 帧演播室 · 16:9',
+          url: 'http://127.0.0.1:8088/present/flagship-cloud-native#frame-1',
+          caption: '无需另做 PPT：直接在架构画布中划定 16:9 镜头帧，按 F5 弹簧平移巡航并开启多人可见激光笔，一键导出 78 KB 级纯矢量 PDF 讲义。'
+        }
+      ];
+
+      var activeIdx = 0;
+      var tabs = document.querySelectorAll('.gallery-tab');
+      var galleryImg = document.getElementById('galleryImg');
+      var galleryUrl = document.getElementById('galleryUrl');
+      var galleryCounter = document.getElementById('galleryCounter');
+      var galleryBadge = document.getElementById('galleryBadge');
+      var galleryCaption = document.getElementById('galleryCaption');
+      var galleryPanel = document.getElementById('galleryPanel');
+      var galleryShell = document.getElementById('galleryShell');
+      var lightbox = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lbImg');
+      var lbTitle = document.getElementById('lbTitle');
+
+      function renderSlide(idx) {
+        activeIdx = (idx + slides.length) % slides.length;
+        var s = slides[activeIdx];
+        galleryImg.src = s.src;
+        galleryImg.alt = s.title;
+        galleryUrl.textContent = s.url;
+        galleryCounter.textContent = (activeIdx + 1) + ' / ' + slides.length;
+        galleryBadge.textContent = s.badge;
+        galleryCaption.textContent = s.caption;
+        galleryPanel.setAttribute('aria-labelledby', 'tab-' + activeIdx);
+
+        tabs.forEach(function (t, i) {
+          t.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false');
+        });
+
+        if (lightbox.classList.contains('open')) {
+          lbImg.src = s.src;
+          lbImg.alt = s.title;
+          lbTitle.textContent = s.title;
+        }
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          renderSlide(parseInt(tab.getAttribute('data-idx'), 10));
+        });
+      });
+
+      document.getElementById('prevSlideBtn').addEventListener('click', function () {
+        renderSlide(activeIdx - 1);
+      });
+      document.getElementById('nextSlideBtn').addEventListener('click', function () {
+        renderSlide(activeIdx + 1);
+      });
+
+      function openLightbox() {
+        var s = slides[activeIdx];
+        lbImg.src = s.src;
+        lbImg.alt = s.title;
+        lbTitle.textContent = s.title;
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        document.getElementById('lbClose').focus();
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        document.getElementById('openLightboxBtn').focus();
+      }
+
+      document.getElementById('openLightboxBtn').addEventListener('click', openLightbox);
+      document.getElementById('lbClose').addEventListener('click', closeLightbox);
+      document.getElementById('lbPrev').addEventListener('click', function () { renderSlide(activeIdx - 1); });
+      document.getElementById('lbNext').addEventListener('click', function () { renderSlide(activeIdx + 1); });
+
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        var inLightbox = lightbox.classList.contains('open');
+        var inGallery = galleryShell.contains(document.activeElement);
+        if (inLightbox && e.key === 'Escape') {
+          e.preventDefault();
+          closeLightbox();
+          return;
+        }
+        if (inLightbox || inGallery) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            renderSlide(activeIdx - 1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            renderSlide(activeIdx + 1);
+          }
+        }
+      });
+
+      /* 5. Benchmark Bars Reveal Animation */
+      var fills = document.querySelectorAll('.bench-fill');
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              fills.forEach(function (f) { f.classList.add('is-visible'); });
+              io.disconnect();
+            }
+          });
+        }, { threshold: 0.15 });
+        io.observe(document.getElementById('benchPanel'));
+      } else {
+        fills.forEach(function (f) { f.classList.add('is-visible'); });
+      }
+    })();
+  </script>
+</body>
+</html>
