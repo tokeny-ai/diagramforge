@@ -1,8 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @import "@tokeny/ui/v4.css";
-@source "../../../tokeny-ui/src";
-
-@custom-variant dark (&:where(.dark, .dark *));
+@source "../node_modules/@tokeny/ui/src";
+@source "../node_modules/@tokeny/ui/dist";
 
 :root {
   /* Tokeny 品牌色系 (Indigo-Violet Signature) */
@@ -195,7 +195,7 @@ pre {
 
 /* ── Form controls: one Tokeny look instead of browser-native widgets ─────────────────────── */
 
-input[type='checkbox'] {
+input[type='checkbox']:not(.sr-only) {
   appearance: none;
   flex-shrink: 0;
   width: 14px;
@@ -206,19 +206,19 @@ input[type='checkbox'] {
   cursor: pointer;
   transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
 }
-input[type='checkbox']:hover {
+input[type='checkbox']:not(.sr-only):hover {
   border-color: var(--tk-brand);
 }
-input[type='checkbox']:checked {
+input[type='checkbox']:not(.sr-only):checked {
   border-color: var(--tk-brand);
   background-color: var(--tk-brand);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-input[type='checkbox']:focus-visible {
+input[type='checkbox']:not(.sr-only):focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--tk-brand-soft);
 }
-input[type='checkbox']:disabled {
+input[type='checkbox']:not(.sr-only):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
