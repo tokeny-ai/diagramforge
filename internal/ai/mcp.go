@@ -897,8 +897,14 @@ func (h *MCPHandler) handleToolsCall(ctx context.Context, w http.ResponseWriter,
 		},
 	})
 
+	contentBlocks := []map[string]any{{"type": "text", "text": textSummary}}
+	if structured != nil && (callParams.Name == "list_workspaces" || callParams.Name == "list_documents" || callParams.Name == "audit_architecture") {
+		if sb, merr := json.Marshal(structured); merr == nil {
+			contentBlocks = append(contentBlocks, map[string]any{"type": "text", "text": string(sb)})
+		}
+	}
 	h.writeRPCResult(w, req.ID, map[string]any{
-		"content":           []map[string]any{{"type": "text", "text": textSummary}},
+		"content":           contentBlocks,
 		"structuredContent": structured,
 		"isError":           false,
 	})
