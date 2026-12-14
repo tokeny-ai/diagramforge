@@ -82,8 +82,8 @@ func TestDualDBMigrationsComplianceAnd15Tables(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read postgres migrations: %v", err)
 	}
-	if len(sqliteFiles) != 5 || len(pgFiles) != 5 {
-		t.Fatalf("expected 5 migration files per driver, got sqlite=%d pg=%d", len(sqliteFiles), len(pgFiles))
+	if len(sqliteFiles) != 6 || len(pgFiles) != 6 {
+		t.Fatalf("expected 6 migration files per driver, got sqlite=%d pg=%d", len(sqliteFiles), len(pgFiles))
 	}
 
 	for i := range sqliteFiles {
@@ -153,6 +153,9 @@ func TestDualDBMigrationsComplianceAnd15Tables(t *testing.T) {
 		"dfg_document_members",
 		"dfg_workspace_invite_links",
 		"dfg_sso_identities",
+		"dfg_oauth_clients",
+		"dfg_oauth_codes",
+		"dfg_oauth_tokens",
 	}
 	rows, err := store.Read().QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'dfg_%' ORDER BY name`)
 	if err != nil {
@@ -224,6 +227,7 @@ func TestMigrationChecksumAndDowngradeProtection(t *testing.T) {
 		"m/0003_collab_tables.sql":         {Data: []byte("SELECT 1;")},
 		"m/0004_teams_folders_sharing.sql": {Data: []byte("SELECT 1;")},
 		"m/0005_sso_identities.sql":        {Data: []byte("SELECT 1;")},
+		"m/0006_oauth21.sql":               {Data: []byte("SELECT 1;")},
 	}
 	err = store.MigrateWithFS(ctx, tamperedFS, "m")
 	var appErr *platform.AppError

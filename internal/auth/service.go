@@ -489,6 +489,9 @@ func (s *Service) Authenticate(ctx context.Context, in ext.AuthInput) (platform.
 
 	// 1. API / MCP Key (explicit APIKey or Bearer dfg_key_*)
 	rawAPIKey := strings.TrimSpace(in.APIKey)
+	if rawAPIKey == "" && strings.HasPrefix(strings.TrimSpace(in.BearerToken), "dfg_oa_") {
+		return s.authenticateOAuthAccessToken(ctx, strings.TrimSpace(in.BearerToken), in.ClientIP, reqID)
+	}
 	if rawAPIKey == "" && strings.HasPrefix(strings.TrimSpace(in.BearerToken), apiKeyPlainPrefix) {
 		rawAPIKey = strings.TrimSpace(in.BearerToken)
 	}
@@ -543,6 +546,32 @@ func (s *Service) Authenticate(ctx context.Context, in ext.AuthInput) (platform.
 
 	return platform.RequestContext{}, platform.NewError(platform.StatusUnauthorized, "DFG_AUTH_UNAUTHORIZED",
 		"missing or malformed credentials", false, map[string]any{"reason": "missing_or_malformed_token"})
+}
+
+func (s *Service) authenticateOAuthAccessToken(ctx context.Context, rawToken, clientIP, reqID string) (platform.RequestContext, error) {
+	info, err := s.resolveOAuthMCPByHash(ctx, SHA256Hex([]byte(rawToken)))
+	if err != nil {
+		return platform.RequestContext{}, err
+	}
+	if info.ExpiresAt > 0 && s.clock().UnixMilli() >= info.ExpiresAt {
+		return platform.RequestContext{}, platform.ErrUnauthorized("DFG_AUTH_TOKEN_EXPIRED", "oauth access token expired")
+	}
+	if info.OwnerUserDeleted || info.OwnerUserStatus != "active" {
+		return platform.RequestContext{}, platform.ErrUnauthorized("DFG_AUTH_UNAUTHORIZED", "oauth token user inactive")
+	}
+	role := s.LookupEffectiveWorkspaceRole(ctx, info.TenantID, info.WorkspaceID, info.OwnerUserID)
+	if role == "" {
+		return platform.RequestContext{}, platform.ErrUnauthorized("DFG_AUTH_UNAUTHORIZED", "workspace membership revoked")
+	}
+	return platform.RequestContext{
+		RequestID:     reqID,
+		TenantID:      info.TenantID,
+		ActorID:       info.OwnerUserID,
+		ActorKind:     "user",
+		WorkspaceRole: role,
+		KeyScopes:     info.Scopes,
+		ClientIP:      clientIP,
+	}, nil
 }
 
 func (s *Service) authenticateAPIKey(ctx context.Context, rawKey, clientIP, reqID string) (platform.RequestContext, error) {

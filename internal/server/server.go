@@ -28,6 +28,7 @@ import (
 	"github.com/tokeny-ai/diagramforge/internal/layout"
 	"github.com/tokeny-ai/diagramforge/internal/platform"
 	"github.com/tokeny-ai/diagramforge/internal/platform/ext"
+	"github.com/tokeny-ai/diagramforge/internal/platform/oauth21"
 	"github.com/tokeny-ai/diagramforge/internal/storage"
 )
 
@@ -130,6 +131,7 @@ type Server struct {
 	exportSvc    *codec.DefaultExportService
 	aiSvc        *ai.Service
 	mcpHandler   *ai.MCPHandler
+	oauth        *oauth21.Server
 
 	watermark   ext.WatermarkRenderer
 	branding    ext.BrandingProvider
@@ -354,6 +356,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s.aiSvc = aiSvc
+	s.oauth = s.initOAuth21()
 
 	listenPort := parseListenPort(cfg.ListenAddr)
 	s.mcpHandler = ai.NewMCPHandler(aiSvc, ai.MCPConfig{
@@ -728,6 +731,9 @@ func (s *Server) registerRoutes() {
 	m.HandleFunc("POST /api/v1/ai/approvals/{approvalId}/reject", s.requireAuth(s.handleAIRejectApproval))
 
 	// Self-Hosted MCP Server (handles its own strict zero-trust Bearer auth, Host/Origin/Cookie rejection)
+	if s.oauth != nil {
+		s.registerOAuth21Routes(m)
+	}
 	m.Handle("/mcp", s.mcpHandler)
 	m.Handle("/mcp/sse", s.mcpHandler)
 	m.Handle("/mcp/messages", s.mcpHandler)

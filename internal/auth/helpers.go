@@ -53,7 +53,7 @@ func (s *Service) ResolveMCPKeyByHash(ctx context.Context, tokenHash string) (*M
 		&info.OwnerUserStatus, &ownerDeletedAt, &tenantStatus,
 	); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, platform.ErrUnauthorized("DFG_AUTH_API_KEY_INVALID", "mcp key not found")
+			return s.resolveOAuthMCPByHash(ctx, tokenHash)
 		}
 		return nil, err
 	}
@@ -65,6 +65,45 @@ func (s *Service) ResolveMCPKeyByHash(ctx context.Context, tokenHash string) (*M
 	if info.Scopes == nil {
 		info.Scopes = []string{}
 	}
+	return &info, nil
+}
+
+func (s *Service) resolveOAuthMCPByHash(ctx context.Context, tokenHash string) (*MCPKeyLookupInfo, error) {
+	q := s.db.Rebind(`
+		SELECT o.id, o.tenant_id, o.workspace_id, o.user_id, o.scopes, o.access_expires_at_ms,
+		       u.status, u.deleted_at, t.status
+		FROM dfg_oauth_tokens o
+		INNER JOIN dfg_users u ON u.tenant_id = o.tenant_id AND u.id = o.user_id
+		INNER JOIN dfg_tenants t ON t.id = o.tenant_id AND t.deleted_at = 0
+		WHERE o.access_token_hash = ? AND o.revoked_at_ms IS NULL
+	`)
+	var (
+		info           MCPKeyLookupInfo
+		scopesRaw      string
+		ownerDeletedAt int64
+		tenantStatus   string
+	)
+	if err := s.db.Read().QueryRowContext(ctx, q, tokenHash).Scan(
+		&info.KeyID, &info.TenantID, &info.WorkspaceID, &info.OwnerUserID, &scopesRaw, &info.ExpiresAt,
+		&info.OwnerUserStatus, &ownerDeletedAt, &tenantStatus,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, platform.ErrUnauthorized("DFG_AUTH_API_KEY_INVALID", "mcp key not found")
+		}
+		return nil, err
+	}
+	if tenantStatus != "active" {
+		return nil, platform.ErrForbidden("DFG_AUTH_TENANT_SUSPENDED", "tenant is suspended", map[string]any{"reason": "tenant_suspended"})
+	}
+	info.Kind = "mcp_token"
+	info.KeyStatus = "active"
+	info.OwnerUserDeleted = ownerDeletedAt != 0
+	info.Scopes = strings.Fields(scopesRaw)
+	if info.Scopes == nil {
+		info.Scopes = []string{}
+	}
+	metaBytes, _ := json.Marshal(map[string]any{"workspaceIds": []string{info.WorkspaceID}})
+	info.MetaJSON = string(metaBytes)
 	return &info, nil
 }
 

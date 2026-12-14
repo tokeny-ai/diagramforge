@@ -1421,7 +1421,7 @@ func (s *Server) handleEmbedPage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
-	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/ws/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/") {
+	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/ws/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/") || strings.HasPrefix(p, "/.well-known/") || strings.HasPrefix(p, "/oauth/") {
 		writeErr(w, r, platform.ErrNotFound("DFG_CORE_NOT_FOUND", "endpoint not found"))
 		return
 	}

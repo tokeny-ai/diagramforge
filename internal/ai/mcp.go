@@ -243,8 +243,23 @@ func (h *MCPHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Gate 2: Origin allowlist (when Origin header is present)
-	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
+	// CORS preflight & standard MCP CORS headers
+	if orig := strings.TrimSpace(r.Header.Get("Origin")); orig != "" {
+		w.Header().Set("Access-Control-Allow-Origin", orig)
+		w.Header().Add("Vary", "Origin")
+	} else {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID, X-Request-Id")
+	w.Header().Set("Access-Control-Expose-Headers", "WWW-Authenticate, Mcp-Session-Id")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	// Gate 2: Origin allowlist (enforced when AllowedOrigins is explicitly configured, or when no Bearer token)
+	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" && len(h.cfg.AllowedOrigins) > 0 {
 		if !h.isAllowedOrigin(origin) {
 			h.writeRPCErrorHTTP(w, http.StatusForbidden, nil, -32005, ErrCodeMCPOriginDenied, "untrusted_origin", "Origin header not in MCP allowlist")
 			return
@@ -463,12 +478,12 @@ func hasStrictScope(scopes []string, required string) bool {
 
 func (h *MCPHandler) authenticateMCPKey(ctx context.Context, r *http.Request) (*MCPKeyRecord, error) {
 	authHdr := strings.TrimSpace(r.Header.Get("Authorization"))
-	if !strings.HasPrefix(authHdr, "Bearer ") {
-		return nil, platform.NewError(http.StatusUnauthorized, ErrCodeMCPUnauthorized, "Authorization: Bearer dfg_key_... required", false, map[string]any{"reason": "invalid_or_expired_key"})
+	if len(authHdr) < 8 || !strings.EqualFold(authHdr[:7], "Bearer ") {
+		return nil, platform.NewError(http.StatusUnauthorized, ErrCodeMCPUnauthorized, "Authorization: Bearer token required", false, map[string]any{"reason": "invalid_or_expired_key"})
 	}
-	rawToken := strings.TrimSpace(strings.TrimPrefix(authHdr, "Bearer "))
-	if !strings.HasPrefix(rawToken, "dfg_key_") || len(rawToken) < 16 {
-		return nil, platform.NewError(http.StatusUnauthorized, ErrCodeMCPUnauthorized, "invalid MCP bearer key prefix", false, map[string]any{"reason": "invalid_or_expired_key"})
+	rawToken := strings.TrimSpace(authHdr[7:])
+	if (!strings.HasPrefix(rawToken, "dfg_key_") && !strings.HasPrefix(rawToken, "dfg_oa_")) || len(rawToken) < 16 {
+		return nil, platform.NewError(http.StatusUnauthorized, ErrCodeMCPUnauthorized, "invalid MCP bearer token prefix", false, map[string]any{"reason": "invalid_or_expired_key"})
 	}
 	if h.svc.cfg.KeyVault == nil {
 		return nil, platform.NewError(http.StatusUnauthorized, ErrCodeMCPUnauthorized, "key vault unavailable", false, map[string]any{"reason": "invalid_or_expired_key"})
@@ -1836,8 +1851,23 @@ func (h *MCPHandler) writeRPCResult(w http.ResponseWriter, id any, result any) {
 }
 
 func (h *MCPHandler) writeRPCErrorHTTP(w http.ResponseWriter, httpStatus int, id any, rpcCode int, errCode, reason, msg string) {
+	if httpStatus == http.StatusUnauthorized {
+		base := strings.TrimRight(strings.TrimSpace(h.cfg.ApprovalBaseURL), "/")
+		if base == "" && strings.TrimSpace(h.cfg.PublicHost) != "" {
+			base = "https://" + strings.TrimSpace(h.cfg.PublicHost)
+		}
+		if base != "" {
+			w.Header().Set("WWW-Authenticate", fmt.Sprintf(
+				`Bearer realm="%s/mcp", resource_metadata="%s/.well-known/oauth-protected-resource", scope="mcp:invoke doc:read doc:write ai:invoke"`,
+				base, base,
+			))
+		} else {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="diagramforge-mcp", resource_metadata="/.well-known/oauth-protected-resource", scope="mcp:invoke doc:read doc:write ai:invoke"`)
+		}
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(httpStatus)
+
 	data := map[string]any{"code": errCode}
 	if reason != "" {
 		data["reason"] = reason
