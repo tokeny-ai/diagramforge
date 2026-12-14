@@ -42,7 +42,13 @@ type MCPConfig struct {
 	NowFunc              func() time.Time
 	WatermarkExportCheck func(ctx context.Context, workspaceID string) error
 	RenderSVG            func(doc *graph.SceneDocument) (svg string, elementCount int, err error)
-	EnableExtendedTools  bool // When true, also advertises import_mermaid and export_svg in tools/list (always callable via tools/call)
+	EnableExtendedTools  bool // When true, also advertises extended MCP tools in tools/list (always callable via tools/call)
+	ListTemplates        func(ctx context.Context, category, keyword string) ([]MCPTemplateSummary, error)
+	InstantiateTemplate  func(ctx context.Context, tenantID, workspaceID, actorID, templateSlug, title, renderStyle string) (*MCPTemplateInstantiateResult, error)
+	ListSnapshots        func(ctx context.Context, tenantID, docID string, limit int) ([]collab.SnapshotMeta, error)
+	CreateSnapshot       func(ctx context.Context, req collab.CreateSnapshotRequest) (*collab.SnapshotMeta, error)
+	ListComments         func(ctx context.Context, tenantID, docID, status, nodeID string) ([]MCPCommentItem, error)
+	AddComment           func(ctx context.Context, tenantID, docID, authorID, nodeID, parentCommentID, body string) (*MCPCommentItem, error)
 }
 
 // MCPSession holds transient per-connection MCP state bound to (TenantID, KeyID, OwnerUserID).
@@ -681,6 +687,7 @@ func (h *MCPHandler) handleToolsList(w http.ResponseWriter, req jsonRPCRequest) 
 				},
 			},
 		)
+		tools = append(tools, mcpExtraExtendedToolDefs()...)
 	}
 	h.writeRPCResult(w, req.ID, map[string]any{"tools": tools})
 }
@@ -875,9 +882,13 @@ func (h *MCPHandler) handleToolsCall(ctx context.Context, w http.ResponseWriter,
 	case "export_svg":
 		textSummary, structured, docIDAudit, err = h.toolExportSVG(ctx, callParams.Arguments, keyRec)
 	default:
-		h.auditMCPDenied(ctx, keyRec, callParams.Name, "allowlist_miss")
-		h.writeRPCErrorHTTP(w, http.StatusOK, req.ID, -32601, ErrCodeMCPToolNotFound, "tool_not_in_allowlist", "tool is not in the MCP allowlist: "+callParams.Name)
-		return
+		var handled bool
+		handled, textSummary, structured, docIDAudit, txIDAudit, err = h.dispatchExtraExtendedTool(ctx, callParams.Name, callParams.Arguments, keyRec)
+		if !handled {
+			h.auditMCPDenied(ctx, keyRec, callParams.Name, "allowlist_miss")
+			h.writeRPCErrorHTTP(w, http.StatusOK, req.ID, -32601, ErrCodeMCPToolNotFound, "tool_not_in_allowlist", "tool is not in the MCP allowlist: "+callParams.Name)
+			return
+		}
 	}
 
 	if err != nil {
@@ -898,7 +909,7 @@ func (h *MCPHandler) handleToolsCall(ctx context.Context, w http.ResponseWriter,
 	})
 
 	contentBlocks := []map[string]any{{"type": "text", "text": textSummary}}
-	if structured != nil && (callParams.Name == "list_workspaces" || callParams.Name == "list_documents" || callParams.Name == "audit_architecture") {
+	if structured != nil && isExtraStructuredTool(callParams.Name) {
 		if sb, merr := json.Marshal(structured); merr == nil {
 			contentBlocks = append(contentBlocks, map[string]any{"type": "text", "text": string(sb)})
 		}

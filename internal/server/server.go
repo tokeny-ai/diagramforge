@@ -374,6 +374,104 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 			elemCount, _, _, _ := asset.CountSceneStats(doc)
 			return string(cleanSVG), elemCount, nil
 		},
+		ListTemplates: func(ctx context.Context, category, keyword string) ([]ai.MCPTemplateSummary, error) {
+			list, lerr := s.catalog.ListTemplates(ctx, asset.TemplateFilter{Category: category, Query: keyword})
+			if lerr != nil {
+				return nil, lerr
+			}
+			out := make([]ai.MCPTemplateSummary, 0, len(list))
+			for _, it := range list {
+				out = append(out, ai.MCPTemplateSummary{
+					Slug:        it.Slug,
+					Name:        it.Name,
+					NameZH:      it.NameZH,
+					Category:    it.Category,
+					Description: it.Description,
+					Tags:        it.Tags,
+				})
+			}
+			return out, nil
+		},
+		InstantiateTemplate: func(ctx context.Context, tenantID, workspaceID, actorID, templateSlug, title, renderStyle string) (*ai.MCPTemplateInstantiateResult, error) {
+			doc, _, ierr := s.assetRepo.InstantiateTemplate(ctx, asset.InstantiateTemplateRequest{
+				TenantID:     tenantID,
+				WorkspaceID:  workspaceID,
+				TemplateSlug: templateSlug,
+				Title:        title,
+				RenderStyle:  renderStyle,
+				ActorID:      actorID,
+			}, s.initialSnapshotWriter)
+			if ierr != nil {
+				return nil, ierr
+			}
+			return &ai.MCPTemplateInstantiateResult{
+				DocID:        doc.ID,
+				Title:        doc.Title,
+				TemplateSlug: doc.TemplateSlug,
+				ElementCount: doc.ElementCount,
+				FrameCount:   doc.FrameCount,
+				Seq:          doc.LatestSeq,
+			}, nil
+		},
+		ListSnapshots: func(ctx context.Context, tenantID, docID string, limit int) ([]collab.SnapshotMeta, error) {
+			return collab.ListSnapshots(ctx, s.db, tenantID, docID, limit)
+		},
+		CreateSnapshot: func(ctx context.Context, req collab.CreateSnapshotRequest) (*collab.SnapshotMeta, error) {
+			return s.roomMgr.CreateSnapshot(ctx, req)
+		},
+		ListComments: func(ctx context.Context, tenantID, docID, status, nodeID string) ([]ai.MCPCommentItem, error) {
+			items, cerr := s.assetRepo.ListComments(ctx, asset.ListCommentsFilter{
+				TenantID:        tenantID,
+				DocID:           docID,
+				Status:          status,
+				AnchorElementID: nodeID,
+				Limit:           50,
+			})
+			if cerr != nil {
+				return nil, cerr
+			}
+			out := make([]ai.MCPCommentItem, 0, len(items))
+			for _, it := range items {
+				out = append(out, ai.MCPCommentItem{
+					ID:              it.ID,
+					DocID:           it.DocID,
+					ParentCommentID: it.ParentCommentID,
+					AnchorElementID: it.AnchorElementID,
+					AnchorX:         it.AnchorX,
+					AnchorY:         it.AnchorY,
+					Body:            it.Body,
+					Status:          it.Status,
+					AuthorID:        it.AuthorID,
+					CreatedAt:       it.CreatedAt,
+				})
+			}
+			return out, nil
+		},
+		AddComment: func(ctx context.Context, tenantID, docID, authorID, nodeID, parentCommentID, body string) (*ai.MCPCommentItem, error) {
+			it, cerr := s.assetRepo.CreateComment(ctx, asset.CreateCommentRequest{
+				TenantID:        tenantID,
+				DocID:           docID,
+				ParentCommentID: parentCommentID,
+				AnchorElementID: nodeID,
+				Body:            body,
+				AuthorID:        authorID,
+			})
+			if cerr != nil {
+				return nil, cerr
+			}
+			return &ai.MCPCommentItem{
+				ID:              it.ID,
+				DocID:           it.DocID,
+				ParentCommentID: it.ParentCommentID,
+				AnchorElementID: it.AnchorElementID,
+				AnchorX:         it.AnchorX,
+				AnchorY:         it.AnchorY,
+				Body:            it.Body,
+				Status:          it.Status,
+				AuthorID:        it.AuthorID,
+				CreatedAt:       it.CreatedAt,
+			}, nil
+		},
 		WatermarkExportCheck: func(ctx context.Context, workspaceID string) error {
 			rc, ok := platform.FromContext(ctx)
 			if !ok {

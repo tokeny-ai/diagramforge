@@ -32,7 +32,7 @@ import {
 } from '@/lib/api.ts';
 import { formatDisplayEmail } from '@/components/TokenyEcosystem.tsx';
 import { useDocumentStore } from '@/store/useDocumentStore.ts';
-import { Dialog, Segmented } from '@tokeny/ui';
+import { ConnectTokenyButton, Dialog, Segmented } from '@tokeny/ui';
 import { SelectDropdown } from '@/components/ui/SelectDropdown.tsx';
 import { useRuntimePolicyStore } from '@/store/useRuntimePolicyStore.ts';
 import { useWorkbenchStore } from '@/store/useWorkbenchStore.ts';
@@ -969,6 +969,7 @@ export const EnterpriseAdminModal: React.FC = () => {
           {/* TAB 2: API / MCP Keys */}
           {tab === 'keys' && (
             <div className="space-y-5">
+              <ConnectTokenyButton appId="diagramforge" variant="card" />
               {/* Create Key Form */}
               <form
                 onSubmit={(e) => void handleCreateApiKey(e)}

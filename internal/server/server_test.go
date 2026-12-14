@@ -775,15 +775,54 @@ func TestSelfHostedMCPSevenToolsEndToEnd(t *testing.T) {
 		return out
 	}
 
-	// 4. Verify tools/list exposes all 7 core tools + 3 extended tools (list_workspaces, import_mermaid, export_svg)
+	// 4. Verify tools/list exposes all 7 core tools + 10 extended tools
 	listOut := callMCP(2, "tools/list", map[string]any{})
 	tools := listOut["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 10 {
-		t.Fatalf("expected 10 MCP tools (7 core + 3 extended), got %d", len(tools))
+	if len(tools) != 17 {
+		t.Fatalf("expected 17 MCP tools (7 core + 10 extended), got %d", len(tools))
 	}
 	wsOut := callMCP(20, "tools/call", map[string]any{"name": "list_workspaces", "arguments": map[string]any{}})
 	if wsRes, ok := wsOut["result"].(map[string]any); !ok || wsRes["isError"] == true {
 		t.Fatalf("list_workspaces failed: %v", wsOut)
+	}
+	// 4b. Verify all 7 newly added extended MCP tools end-to-end
+	tplListOut := callMCP(21, "tools/call", map[string]any{"name": "list_templates", "arguments": map[string]any{}})
+	tplSC := tplListOut["result"].(map[string]any)["structuredContent"].(map[string]any)
+	tpls := tplSC["templates"].([]any)
+	if len(tpls) == 0 {
+		t.Fatalf("list_templates returned 0 templates")
+	}
+	firstSlug := tpls[0].(map[string]any)["slug"].(string)
+	instOut := callMCP(22, "tools/call", map[string]any{"name": "instantiate_template", "arguments": map[string]any{"templateId": firstSlug, "title": "MCP 模板实例化测试"}})
+	instSC := instOut["result"].(map[string]any)["structuredContent"].(map[string]any)
+	instDocID := instSC["docId"].(string)
+	if instDocID == "" {
+		t.Fatalf("instantiate_template returned empty docId")
+	}
+	layOut := callMCP(23, "tools/call", map[string]any{"name": "auto_layout_document", "arguments": map[string]any{"docId": instDocID, "direction": "LR"}})
+	if lr, ok := layOut["result"].(map[string]any); !ok || lr["isError"] == true {
+		t.Fatalf("auto_layout_document failed: %v", layOut)
+	}
+	snapCreateOut := callMCP(24, "tools/call", map[string]any{"name": "create_snapshot", "arguments": map[string]any{"docId": instDocID, "label": "MCP 基线 v1"}})
+	if sr, ok := snapCreateOut["result"].(map[string]any); !ok || sr["isError"] == true {
+		t.Fatalf("create_snapshot failed: %v", snapCreateOut)
+	}
+	snapListOut := callMCP(25, "tools/call", map[string]any{"name": "list_snapshots", "arguments": map[string]any{"docId": instDocID}})
+	if slr, ok := snapListOut["result"].(map[string]any); !ok || slr["isError"] == true {
+		t.Fatalf("list_snapshots failed: %v", snapListOut)
+	}
+	cmtAddOut := callMCP(26, "tools/call", map[string]any{"name": "manage_comments", "arguments": map[string]any{"docId": instDocID, "action": "add", "content": "建议为数据库补充主从容灾"}})
+	if cr, ok := cmtAddOut["result"].(map[string]any); !ok || cr["isError"] == true {
+		t.Fatalf("manage_comments add failed: %v", cmtAddOut)
+	}
+	cmtListOut := callMCP(27, "tools/call", map[string]any{"name": "manage_comments", "arguments": map[string]any{"docId": instDocID, "action": "list"}})
+	if clr, ok := cmtListOut["result"].(map[string]any); !ok || clr["isError"] == true {
+		t.Fatalf("manage_comments list failed: %v", cmtListOut)
+	}
+	drawioSample := `<mxfile><diagram id="p1" name="API Flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="Gateway" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="120" height="60" as="geometry"/></mxCell><mxCell id="3" value="Service" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="240" y="40" width="120" height="60" as="geometry"/></mxCell><mxCell id="4" value="HTTP" edge="1" source="2" target="3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>`
+	dioOut := callMCP(28, "tools/call", map[string]any{"name": "import_drawio", "arguments": map[string]any{"xml": drawioSample, "title": "MCP DrawIO 导入"}})
+	if dr, ok := dioOut["result"].(map[string]any); !ok || dr["isError"] == true {
+		t.Fatalf("import_drawio failed: %v", dioOut)
 	}
 
 	extractToolJSON := func(rpcOut map[string]any) map[string]any {

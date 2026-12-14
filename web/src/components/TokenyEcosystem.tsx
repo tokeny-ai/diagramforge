@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AppSwitcher,
+  ConnectTokenyButton,
   CreditsPill,
   DEFAULT_POINTS_PER_CREDIT,
   TOKENY_ECOSYSTEM_APPS as UI_ECOSYSTEM_APPS,
@@ -86,12 +87,15 @@ export const TokenyCreditsCapsule: React.FC<TokenyCreditsCapsuleProps> = ({
       : DEFAULT_POINTS_PER_CREDIT;
 
   return (
-    <CreditsPill
-      points={points}
-      pointsPerCredit={pointsPerCredit}
-      href={rechargeUrl}
-      testId={rechargeTestId ?? testId}
-    />
+    <span className="inline-flex items-center gap-2">
+      <ConnectTokenyButton appId="diagramforge" className="hidden lg:inline-flex" />
+      <CreditsPill
+        points={points}
+        pointsPerCredit={pointsPerCredit}
+        href={rechargeUrl}
+        testId={rechargeTestId ?? testId}
+      />
+    </span>
   );
 };
 
