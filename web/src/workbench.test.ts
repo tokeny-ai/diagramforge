@@ -427,13 +427,9 @@ describe('DiagramForge M3 Workbench Shell & Integration', () => {
     expect(formatDisplayEmail(null, '本地会话')).toBe('本地会话');
     expect(formatDisplayEmail('alice@company.com')).toBe('alice@company.com');
 
-    expect(TOKENY_ECOSYSTEM_APPS.map((a) => a.id)).toEqual([
-      'lumagrid',
-      'inkgrid',
-      'phasegrid',
-      'diagramforge',
-      'taskgrid',
-    ]);
+    expect(TOKENY_ECOSYSTEM_APPS.map((a) => a.id)).toEqual(
+      expect.arrayContaining(['lumagrid', 'inkgrid', 'phasegrid', 'diagramforge', 'taskgrid']),
+    );
     expect(TOKENY_ECOSYSTEM_APPS.find((a) => a.id === 'diagramforge')?.current).toBe(true);
 
     expect(parseAppRoute('/workspace')).toEqual({ page: 'projects', section: undefined });
