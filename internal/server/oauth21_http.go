@@ -75,6 +75,10 @@ func (s *Server) initOAuth21() *oauth21.Server {
 				LocalLoginPath: "/projects",
 		ResolveUser: func(r *http.Request) (*oauth21.UserSession, error) {
 			in, _ := extractAuthInputFromHTTP(r, extractRemoteIP(r.RemoteAddr))
+			// OAuth /oauth/authorize POST is already protected by oauth21's strict double-submit
+			// __Host-dfg_oauth_csrf cookie + form token check; clear Origin here because browsers
+			// submit Origin: null from pages served with Referrer-Policy: no-referrer.
+			in.Origin = ""
 			rc, err := s.authenticator.Authenticate(r.Context(), in)
 			if err != nil || rc.ActorKind != "user" {
 				return nil, errors.New("unauthenticated")

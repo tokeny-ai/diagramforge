@@ -89,6 +89,8 @@ func TestDiagramForgeOAuth21AndMCPFullFlow(t *testing.T) {
 	}
 	postAuth, _ := http.NewRequest("POST", ts.URL+"/oauth/authorize", strings.NewReader(form.Encode()))
 	postAuth.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	// Simulate real Chromium form POST from Referrer-Policy: no-referrer consent page
+	postAuth.Header.Set("Origin", "null")
 	for _, c := range getAuth.Cookies() {
 		postAuth.AddCookie(c)
 	}
